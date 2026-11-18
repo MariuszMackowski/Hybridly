@@ -21,6 +21,7 @@ import {
   type WorkoutDraft,
 } from './draft'
 import ExerciseCard, { type CardActions } from './ExerciseCard'
+import ExerciseHistorySheet from './ExerciseHistorySheet'
 import ExercisePicker from './ExercisePicker'
 import { useDraft } from './useDraft'
 
@@ -76,6 +77,7 @@ export default function LoggerPage() {
   const elapsed = useElapsed(draft?.startedAt)
   const rest = useElapsed(draft?.restStartedAt)
   const [picker, setPicker] = useState<Picker>(null)
+  const [history, setHistory] = useState<DraftExercise | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   if (!draft) return <Navigate to="/" replace />
@@ -90,6 +92,7 @@ export default function LoggerPage() {
       if (hasLoggedSets(exercise) && !window.confirm(`Replacing ${exercise.name} discards its logged sets. Continue?`)) return
       setPicker({ mode: 'swap', exercise })
     },
+    onHistory: setHistory,
     onRemove: (key) => update((d) => removeExercise(d, key)),
     onGrip: (exercise, grip) => void changeGrip(exercise, grip),
     onSuperset: (exercise) => setPicker({ mode: 'superset', exercise }),
@@ -219,6 +222,7 @@ export default function LoggerPage() {
           onClose={() => setPicker(null)}
         />
       )}
+      {history && <ExerciseHistorySheet exercise={history} onClose={() => setHistory(null)} />}
     </div>
   )
 }

@@ -9,6 +9,7 @@ export type CardActions = {
   onRemoveSet: (key: string, index: number) => void
   onAddSet: (key: string, warmup: boolean) => void
   onSwap: (exercise: DraftExercise) => void
+  onHistory: (exercise: DraftExercise) => void
   onGrip: (exercise: DraftExercise, grip: string) => void
   onSuperset: (exercise: DraftExercise) => void
   onUnlink: (key: string) => void
@@ -46,7 +47,7 @@ export default function ExerciseCard(props: { group: DraftExercise[]; actions: C
     <div className="card exercise-card">
       {group.map((ex, g) => (
         <div key={ex.key} className="row spread exercise-head">
-          <button className="exercise-name" onClick={() => actions.onSwap(ex)}>
+          <button className="exercise-name" onClick={() => actions.onHistory(ex)}>
             {group.length > 1 && <span className="muted">{String.fromCharCode(65 + g)} · </span>}
             {ex.name} {ex.perSide && <span className="badge">per side</span>}
           </button>
