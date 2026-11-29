@@ -118,14 +118,12 @@ def sessions_between(start: date, end: date, db: Session = Depends(get_db)):
 
 @router.get("/active", response_model=PlanOut | None)
 def active_plan(db: Session = Depends(get_db)):
-    """The plan in effect today (or the newest one if none applies yet)."""
-    today = local_today()
+    """The newest imported plan; it replaces the previous one as soon as it is imported."""
     plan = db.scalar(
         select(TrainingPlan)
-        .where(TrainingPlan.effective_from <= today)
-        .order_by(TrainingPlan.imported_at.desc())
+        .order_by(TrainingPlan.imported_at.desc(), TrainingPlan.id.desc())
         .limit(1)
-    ) or db.scalar(select(TrainingPlan).order_by(TrainingPlan.imported_at.desc()).limit(1))
+    )
     if plan is None:
         return None
     weeks = db.scalars(

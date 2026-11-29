@@ -88,16 +88,18 @@ def _build(plan_file, text: str, effective_from: date) -> TrainingPlan:
 
 
 def import_plan(db: Session, text: str, today: date) -> TrainingPlan:
-    """Validate and store a plan; it takes over from max(its first week, today).
+    """Validate and store a plan; it replaces the previous plan from today on.
 
-    The very first plan applies from its first week so past runs can be matched.
+    Days before today keep the old plan (and its matched runs); a plan whose first
+    week starts later leaves the days until then without sessions. The very first
+    plan applies from its first week so past runs can be matched.
     """
     from app.plans.matching import rematch_from
 
     plan_file = parse_plan_yaml(text)
     first_day = min(w.start for w in plan_file.weeks)
     has_previous = db.scalar(select(TrainingPlan.id).limit(1)) is not None
-    effective_from = max(first_day, today) if has_previous else first_day
+    effective_from = today if has_previous else first_day
     plan = _build(plan_file, text, effective_from)
     db.add(plan)
     db.flush()
