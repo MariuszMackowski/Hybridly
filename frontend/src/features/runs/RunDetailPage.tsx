@@ -4,6 +4,7 @@ import { dateTime, formatDistance, formatDuration, formatPace, speedLabel } from
 import PlanLink from './PlanLink'
 import RunCharts from './RunCharts'
 import RunMap from './RunMap'
+import TreadmillCard from './TreadmillCard'
 
 /** One labelled number. */
 function Tile(props: { label: string; value: string | number | null }) {
@@ -54,6 +55,7 @@ export default function RunDetailPage() {
         <Tile label="Aerobic TE" value={a.aerobic_te} />
         <Tile label="Calories" value={a.calories} />
       </div>
+      {isRun && <TreadmillCard activity={a} />}
       <PlanLink activity={a} />
       <RunMap streams={a.streams} />
       {a.laps.length > 0 && (

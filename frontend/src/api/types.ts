@@ -256,6 +256,8 @@ export interface ActivityDetail extends ActivitySummary {
   avg_vr_pct: number | null
   aerobic_te: number | null
   anaerobic_te: number | null
+  treadmill: boolean
+  treadmill_distance_m: number | null
   laps: ActivityLap[]
   streams: ActivityStreams
   plan: PlanSession | null

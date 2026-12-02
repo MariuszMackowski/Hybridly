@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, computed_field
+from pydantic import BaseModel, ConfigDict, Field, computed_field
 
 
 class ActivitySummary(BaseModel):
@@ -61,9 +61,18 @@ class ActivityDetail(ActivitySummary):
     avg_vr_pct: float | None
     aerobic_te: float | None
     anaerobic_te: float | None
+    treadmill: bool
+    treadmill_distance_m: float | None
     laps: list[LapOut]
     streams: dict
     plan: dict | None = None  # matched planned session with comparison
+
+
+class TreadmillIn(BaseModel):
+    """Treadmill flag and the distance the treadmill showed (None keeps the watch distance)."""
+
+    treadmill: bool
+    distance_m: float | None = Field(default=None, gt=0)
 
 
 class UploadResult(BaseModel):

@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, String, UniqueConstraint
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, String, UniqueConstraint, false
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -43,6 +43,9 @@ class Activity(Base):
     fit_path: Mapped[str]
     streams: Mapped[dict] = mapped_column(JSONB, default=dict)
     best_efforts: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
+    treadmill: Mapped[bool] = mapped_column(default=False, server_default=false())
+    # Distance the treadmill showed; distance-derived values are scaled to it on parse.
+    treadmill_distance_m: Mapped[float | None]
 
     laps: Mapped[list["ActivityLap"]] = relationship(
         back_populates="activity", order_by="ActivityLap.index", cascade="all, delete-orphan"

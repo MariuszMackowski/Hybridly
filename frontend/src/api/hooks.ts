@@ -171,6 +171,13 @@ export function useUploadFit() {
   })
 }
 
+export const useSetTreadmill = (id: number) =>
+  useInvalidatingMutation(
+    (body: { treadmill: boolean; distance_m: number | null }) =>
+      apiSend<ActivityDetail>('PUT', `/activities/${id}/treadmill`, body),
+    [['activities'], ['history'], ['records'], ['today'], ['plan'], ['recovery'], ['week']],
+  )
+
 export const useDeleteActivity = () =>
   useInvalidatingMutation((id: number) => apiSend<void>('DELETE', `/activities/${id}`), [['activities'], ['history']])
 

@@ -6,8 +6,8 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.activities.fit_parser import parse_fit
 from app.activities.models import Activity
-from app.activities.schemas import ActivityDetail, ActivitySummary, UploadResult
-from app.activities.service import store_activity
+from app.activities.schemas import ActivityDetail, ActivitySummary, TreadmillIn, UploadResult
+from app.activities.service import set_treadmill, store_activity
 from app.db import get_db
 
 router = APIRouter(tags=["activities"])
@@ -73,6 +73,18 @@ def get_activity(activity_id: int, db: Session = Depends(get_db)):
     if session is not None:
         detail.plan = session_out(db, session).model_dump(mode="json")
     return detail
+
+
+@router.put("/activities/{activity_id}/treadmill", response_model=ActivityDetail)
+def update_treadmill(activity_id: int, body: TreadmillIn, db: Session = Depends(get_db)):
+    """Mark a run as treadmill and correct its distance (and so its pace)."""
+    activity = _get_or_404(db, activity_id)
+    try:
+        set_treadmill(activity, body.treadmill, body.distance_m)
+    except FileNotFoundError:
+        raise HTTPException(status.HTTP_409_CONFLICT, "FIT file is missing") from None
+    db.commit()
+    return get_activity(activity_id, db)
 
 
 @router.delete("/activities/{activity_id}", status_code=status.HTTP_204_NO_CONTENT)

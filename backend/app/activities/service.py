@@ -49,11 +49,57 @@ SUMMARY_FIELDS = (
 )
 
 
+def _scale(value: float | None, factor: float) -> float | None:
+    """Multiply a value that may be missing."""
+    return None if value is None else value * factor
+
+
+def _scale_distances(activity: Activity, factor: float) -> None:
+    """Scale every distance-derived value (summary, laps, streams) by one factor."""
+    for obj in (activity, *activity.laps):
+        for name in ("distance_m", "avg_speed", "avg_stride_m"):
+            setattr(obj, name, _scale(getattr(obj, name), factor))
+    activity.streams = {
+        key: [_scale(v, factor) for v in values] if key in ("speed", "stride") else values
+        for key, values in (activity.streams or {}).items()
+    }
+
+
+def _apply_treadmill(activity: Activity) -> None:
+    """Correct a treadmill run to the treadmill's distance; its efforts never count as records.
+
+    The watch's treadmill error is roughly constant, so laps and streams are scaled by the
+    same factor as the total. Without a watch distance only the summary can be set.
+    """
+    if not activity.treadmill:
+        return
+    activity.best_efforts = {}
+    target = activity.treadmill_distance_m
+    if not target:
+        return
+    if activity.distance_m:
+        _scale_distances(activity, target / activity.distance_m)
+    else:
+        activity.distance_m = target
+        activity.avg_speed = target / activity.duration_s if activity.duration_s else None
+
+
 def _apply_parsed(activity: Activity, parsed: ParsedFit) -> None:
     """Copy FIT-derived summary, streams and laps onto an activity (COROS fields untouched)."""
     for name in SUMMARY_FIELDS:
         setattr(activity, name, getattr(parsed, name))
     activity.laps = [ActivityLap(**vars(lap)) for lap in parsed.laps]
+    _apply_treadmill(activity)
+
+
+def set_treadmill(activity: Activity, treadmill: bool, distance_m: float | None) -> None:
+    """Mark or unmark a treadmill run; values are rebuilt from the FIT file, so it is undoable."""
+    path = Path(activity.fit_path)
+    if not path.exists():
+        raise FileNotFoundError(path)
+    activity.treadmill = treadmill
+    activity.treadmill_distance_m = distance_m if treadmill else None
+    _apply_parsed(activity, parse_fit(path.read_bytes()))
 
 
 def reparse_all(db: Session) -> int:
