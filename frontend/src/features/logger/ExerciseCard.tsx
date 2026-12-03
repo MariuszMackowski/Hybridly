@@ -53,6 +53,7 @@ export default function ExerciseCard(props: { group: DraftExercise[]; actions: C
           </button>
           <span className="muted target">
             {ex.sets} × {ex.repMin === ex.repMax ? ex.repMin : `${ex.repMin}–${ex.repMax}`}
+            {ex.measure === 'time' && ' s'}
           </span>
         </div>
       ))}

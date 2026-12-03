@@ -67,6 +67,7 @@ export default function TemplateEditor() {
   }, [loaded.data])
 
   const nameOf = (exerciseId: number) => exercises.find((e) => e.id === exerciseId)?.name ?? `#${exerciseId}`
+  const isTimed = (exerciseId: number) => exercises.find((e) => e.id === exerciseId)?.measure === 'time'
   const setSlot = (index: number, patch: Partial<SlotIn>) =>
     setForm((f) => ({ ...f, slots: f.slots.map((s, i) => (i === index ? { ...s, ...patch } : s)) }))
   const moveSlot = (index: number, delta: number) =>
@@ -86,7 +87,8 @@ export default function TemplateEditor() {
     if (target.kind === 'add') {
       const slot: SlotIn = {
         block: 'main', exercise_id: exerciseId, alternative_exercise_ids: [], warmup_sets: 0, sets: 3,
-        rep_min: 8, rep_max: 10, superset_group: null, note: null,
+        ...(isTimed(exerciseId) ? { rep_min: 30, rep_max: 45 } : { rep_min: 8, rep_max: 10 }),
+        superset_group: null, note: null,
       }
       setForm((f) => ({ ...f, slots: [...f.slots, slot] }))
     } else if (target.kind === 'main') {
@@ -147,8 +149,8 @@ export default function TemplateEditor() {
           <div className="row">
             <IntField label="Warm-up" value={slot.warmup_sets} onChange={(v) => setSlot(i, { warmup_sets: v ?? 0 })} />
             <IntField label="Sets" value={slot.sets} min={1} onChange={(v) => setSlot(i, { sets: v ?? 1 })} />
-            <IntField label="Reps min" value={slot.rep_min} min={1} onChange={(v) => setSlot(i, { rep_min: v ?? 1 })} />
-            <IntField label="Reps max" value={slot.rep_max} min={1} onChange={(v) => setSlot(i, { rep_max: v ?? 1 })} />
+            <IntField label={isTimed(slot.exercise_id) ? 'Sec min' : 'Reps min'} value={slot.rep_min} min={1} onChange={(v) => setSlot(i, { rep_min: v ?? 1 })} />
+            <IntField label={isTimed(slot.exercise_id) ? 'Sec max' : 'Reps max'} value={slot.rep_max} min={1} onChange={(v) => setSlot(i, { rep_max: v ?? 1 })} />
           </div>
           <div className="row">
             <label>

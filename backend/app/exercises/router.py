@@ -60,8 +60,8 @@ def update_exercise(exercise_id: int, data: ExerciseIn, db: Session = Depends(ge
 def exercise_context(
     exercise_id: int,
     sets: int = Query(3, ge=1, le=20),
-    rep_min: int = Query(8, ge=1, le=100),
-    rep_max: int = Query(10, ge=1, le=100),
+    rep_min: int = Query(8, ge=1, le=600),
+    rep_max: int = Query(10, ge=1, le=600),
     grip: str | None = None,
     db: Session = Depends(get_db),
 ):
