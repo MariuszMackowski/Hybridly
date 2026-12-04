@@ -66,9 +66,12 @@ export default function SetRow(props: {
       <span className="set-label">{props.label}</span>
       <span className="set-prev muted">{prev}</span>
       <span className={`set-sugg ${row.suggestion ? KIND_CLASS[row.suggestion.kind] : 'muted'}`}>
-        {row.suggestion
-          ? `${row.suggestion.reason === 'fatigued' ? '💤' : ARROWS[row.suggestion.kind]} ${kg(row.suggestion.weightKg)}×${row.suggestion.reps}`
-          : ''}
+        {row.suggestion && (
+          <>
+            <span>{row.suggestion.reason === 'fatigued' ? '💤' : ARROWS[row.suggestion.kind]}</span>
+            <span className="nowrap">{`${kg(row.suggestion.weightKg)}×${row.suggestion.reps}`}</span>
+          </>
+        )}
       </span>
       <NumberInput value={row.weightKg} decimal placeholder="kg" onChange={(v) => props.onChange({ weightKg: v })} />
       {measure === 'time' && (
