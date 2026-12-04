@@ -12,6 +12,7 @@ class SetIn(BaseModel):
     seconds: int | None = Field(default=None, ge=1)
     distance_m: float | None = Field(default=None, gt=0)
     is_warmup: bool = False
+    is_drop: bool = False
 
     @model_validator(mode="after")
     def _one_result(self) -> "SetIn":
@@ -53,6 +54,7 @@ class SetOut(BaseModel):
     seconds: int | None
     distance_m: float | None
     is_warmup: bool
+    is_drop: bool
     e1rm_kg: float | None
     is_pr: bool
 

@@ -47,6 +47,7 @@ class TemplateSlot(Base):
     )
     warmup_sets: Mapped[int] = mapped_column(default=0, server_default="0")
     sets: Mapped[int]
+    drop_sets: Mapped[int] = mapped_column(default=0, server_default="0")
     rep_min: Mapped[int]
     rep_max: Mapped[int]
     superset_group: Mapped[int | None]

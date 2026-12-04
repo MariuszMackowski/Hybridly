@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { DraftExercise, DraftSet, SetValues } from './draft'
+import type { DraftExercise, DraftSet, SetKind, SetValues } from './draft'
 import { MEASURE_UNIT } from '../../lib/format'
 import SetRow from './SetRow'
 
@@ -7,7 +7,7 @@ export type CardActions = {
   onChange: (key: string, index: number, patch: Partial<SetValues>) => void
   onToggle: (key: string, index: number) => void
   onRemoveSet: (key: string, index: number) => void
-  onAddSet: (key: string, warmup: boolean) => void
+  onAddSet: (key: string, kind: SetKind) => void
   onSwap: (exercise: DraftExercise) => void
   onHistory: (exercise: DraftExercise) => void
   onGrip: (exercise: DraftExercise, grip: string) => void
@@ -18,13 +18,13 @@ export type CardActions = {
 
 type Line = { ex: DraftExercise; index: number; row: DraftSet; label: string }
 
-/** Row labels: W for warm-ups, 1..n for working sets, prefixed A/B.. inside supersets. */
+/** Row labels: W for warm-ups, D for drop sets, 1..n for working sets, prefixed A/B.. inside supersets. */
 function lines(group: DraftExercise[]): Line[] {
   const perExercise = group.map((ex, g) => {
     let working = 0
     const prefix = group.length > 1 ? String.fromCharCode(65 + g) : ''
     return ex.rows.map((row, index) => ({
-      ex, index, row, label: row.isWarmup ? 'W' : `${prefix}${++working}`,
+      ex, index, row, label: row.isWarmup ? 'W' : row.isDrop ? `${prefix}D` : `${prefix}${++working}`,
     }))
   })
   if (group.length === 1) return perExercise[0]
@@ -96,11 +96,14 @@ export default function ExerciseCard(props: { group: DraftExercise[]; actions: C
       {group.map((ex) => (
         <div key={ex.key} className="row card-actions">
           {group.length > 1 && <span className="muted">{ex.name}:</span>}
-          <button className="btn-small" onClick={() => actions.onAddSet(ex.key, false)}>
+          <button className="btn-small" onClick={() => actions.onAddSet(ex.key, 'working')}>
             + set
           </button>
-          <button className="btn-small" onClick={() => actions.onAddSet(ex.key, true)}>
+          <button className="btn-small" onClick={() => actions.onAddSet(ex.key, 'warmup')}>
             + warm-up
+          </button>
+          <button className="btn-small" onClick={() => actions.onAddSet(ex.key, 'drop')}>
+            + drop
           </button>
           <button
             className="btn-small btn-danger"

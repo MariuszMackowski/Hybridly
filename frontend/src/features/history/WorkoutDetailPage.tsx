@@ -77,7 +77,7 @@ export default function WorkoutDetailPage() {
               <tbody>
                 {ex.sets.map((s) => (
                   <tr key={s.set_index} className={s.is_warmup ? 'muted' : ''}>
-                    <td>{s.is_warmup ? 'W' : ++working}</td>
+                    <td>{s.is_warmup ? 'W' : s.is_drop ? 'D' : ++working}</td>
                     <td>{kg(s.weight_kg)}</td>
                     <td>{s.reps ?? s.seconds ?? (s.distance_m !== null ? kg(s.distance_m) : '–')}</td>
                     <td>{s.e1rm_kg === null ? '–' : kg(s.e1rm_kg)}</td>

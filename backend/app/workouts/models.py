@@ -84,6 +84,7 @@ class WorkoutSet(Base):
     seconds: Mapped[int | None]
     distance_m: Mapped[float | None]
     is_warmup: Mapped[bool] = mapped_column(default=False, server_default="false")
+    is_drop: Mapped[bool] = mapped_column(default=False, server_default="false")
     e1rm_kg: Mapped[Decimal | None] = mapped_column(Numeric(6, 2))
     is_pr: Mapped[bool] = mapped_column(default=False, server_default="false")
 

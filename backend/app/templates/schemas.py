@@ -12,6 +12,7 @@ class SlotIn(BaseModel):
     alternative_exercise_ids: list[int] = []
     warmup_sets: int = Field(default=0, ge=0, le=10)
     sets: int = Field(ge=1, le=20)
+    drop_sets: int = Field(default=0, ge=0, le=5)
     # Seconds for time-measured exercises, hence the bound well above any rep count.
     rep_min: int = Field(ge=1, le=600)
     rep_max: int = Field(ge=1, le=600)

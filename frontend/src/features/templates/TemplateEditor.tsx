@@ -86,7 +86,7 @@ export default function TemplateEditor() {
     if (!target) return
     if (target.kind === 'add') {
       const slot: SlotIn = {
-        block: 'main', exercise_id: exerciseId, alternative_exercise_ids: [], warmup_sets: 0, sets: 3,
+        block: 'main', exercise_id: exerciseId, alternative_exercise_ids: [], warmup_sets: 0, sets: 3, drop_sets: 0,
         ...(isTimed(exerciseId) ? { rep_min: 30, rep_max: 45 } : { rep_min: 8, rep_max: 10 }),
         superset_group: null, note: null,
       }
@@ -149,6 +149,7 @@ export default function TemplateEditor() {
           <div className="row">
             <IntField label="Warm-up" value={slot.warmup_sets} onChange={(v) => setSlot(i, { warmup_sets: v ?? 0 })} />
             <IntField label="Sets" value={slot.sets} min={1} onChange={(v) => setSlot(i, { sets: v ?? 1 })} />
+            <IntField label="Drop" value={slot.drop_sets} onChange={(v) => setSlot(i, { drop_sets: Math.min(v ?? 0, 5) })} />
             <IntField label={isTimed(slot.exercise_id) ? 'Sec min' : 'Reps min'} value={slot.rep_min} min={1} onChange={(v) => setSlot(i, { rep_min: v ?? 1 })} />
             <IntField label={isTimed(slot.exercise_id) ? 'Sec max' : 'Reps max'} value={slot.rep_max} min={1} onChange={(v) => setSlot(i, { rep_max: v ?? 1 })} />
           </div>

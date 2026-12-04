@@ -18,6 +18,8 @@ export type SetValues = {
 export type DraftSet = SetValues & {
   done: boolean
   isWarmup: boolean
+  /** Optional so drafts saved before drop sets still load. */
+  isDrop?: boolean
   previous: SetValues | null
   suggestion: { weightKg: number; reps: number; kind: SuggestionKind; reason?: string | null } | null
 }
@@ -34,6 +36,8 @@ export type DraftExercise = {
   alternatives: { id: number; name: string }[]
   warmupSets: number
   sets: number
+  /** Optional so drafts saved before drop sets still load. */
+  dropSets?: number
   repMin: number
   repMax: number
   supersetGroup: number | null
@@ -54,27 +58,40 @@ export type WorkoutDraft = {
   exercises: DraftExercise[]
 }
 
-type Targets = Pick<DraftExercise, 'warmupSets' | 'sets' | 'repMin' | 'repMax'>
+type Targets = Pick<DraftExercise, 'warmupSets' | 'sets' | 'dropSets' | 'repMin' | 'repMax'>
+export type SetKind = 'working' | 'warmup' | 'drop'
+
 
 const DEFAULT_TARGETS: Targets = { warmupSets: 0, sets: 3, repMin: 8, repMax: 10 }
 const EMPTY: SetValues = { weightKg: null, reps: null, seconds: null, distanceM: null }
+/** Weight drop between a set and the drop set after it. */
+const DROP_FACTOR = 0.8
+
+/** Values for a new drop set: the reference set ~20% lighter, rounded to 2.5 kg. */
+function dropValues(from: SetValues | undefined): SetValues {
+  if (!from) return EMPTY
+  const weightKg = from.weightKg ? Math.max(0, Math.round((from.weightKg * DROP_FACTOR) / 2.5) * 2.5) : from.weightKg
+  return { weightKg, reps: from.reps, seconds: from.seconds, distanceM: from.distanceM ?? null }
+}
+
+const blankRow = (values: SetValues, kind: SetKind, previous: SetValues | null = null): DraftSet => ({
+  ...values, done: false, isWarmup: kind === 'warmup', isDrop: kind === 'drop', previous, suggestion: null,
+})
 
 let keyCounter = 0
 /** Unique key for an exercise card within a draft. */
 const nextKey = () => `ex-${Date.now().toString(36)}-${keyCounter++}`
 
-/** Build rows: warm-ups from previous warm-ups, working rows from suggestion or previous. */
+/** Build rows: warm-ups and drop sets from their previous counterparts, working rows from suggestion or previous. */
 function buildRows(ctx: ExerciseContext, t: Targets): DraftSet[] {
   const prevSets = ctx.previous?.sets ?? []
   const toValues = (s: (typeof prevSets)[number]): SetValues => ({
     weightKg: s.weight_kg, reps: s.reps, seconds: s.seconds, distanceM: s.distance_m,
   })
   const prevWarmups = prevSets.filter((s) => s.is_warmup).map(toValues)
-  const prevWorking = prevSets.filter((s) => !s.is_warmup).map(toValues)
-  const warmups: DraftSet[] = Array.from({ length: t.warmupSets }, (_, i) => ({
-    ...(prevWarmups[i] ?? EMPTY), done: false, isWarmup: true,
-    previous: prevWarmups[i] ?? null, suggestion: null,
-  }))
+  const prevWorking = prevSets.filter((s) => !s.is_warmup && !s.is_drop).map(toValues)
+  const prevDrops = prevSets.filter((s) => s.is_drop).map(toValues)
+  const warmups = Array.from({ length: t.warmupSets }, (_, i) => blankRow(prevWarmups[i] ?? EMPTY, 'warmup', prevWarmups[i]))
   const working: DraftSet[] = Array.from({ length: t.sets }, (_, i) => {
     const s = ctx.suggestions[i]
     const suggestion = s ? { weightKg: s.weight_kg, reps: s.reps, kind: s.kind, reason: s.reason ?? null } : null
@@ -84,7 +101,12 @@ function buildRows(ctx: ExerciseContext, t: Targets): DraftSet[] {
       : (previous ?? EMPTY)
     return { ...values, done: false, isWarmup: false, previous, suggestion }
   })
-  return [...warmups, ...working]
+  const drops: DraftSet[] = []
+  for (let i = 0; i < (t.dropSets ?? 0); i++) {
+    const values = prevDrops[i] ?? dropValues(drops.at(-1) ?? working.at(-1))
+    drops.push(blankRow(values, 'drop', prevDrops[i]))
+  }
+  return [...warmups, ...working, ...drops]
 }
 
 /** Copy exercise identity from a context onto a card and rebuild its rows. */
@@ -129,7 +151,10 @@ export function createDraft(
     exercises: (template?.slots ?? []).map((slot) =>
       newExercise(
         contexts[slot.exercise_id],
-        { warmupSets: slot.warmup_sets, sets: slot.sets, repMin: slot.rep_min, repMax: slot.rep_max },
+        {
+          warmupSets: slot.warmup_sets, sets: slot.sets, dropSets: slot.drop_sets,
+          repMin: slot.rep_min, repMax: slot.rep_max,
+        },
         {
           alternatives: [{ id: slot.exercise_id, name: slot.exercise_name }, ...slot.alternatives],
           supersetGroup: slot.superset_group,
@@ -235,19 +260,24 @@ export function unlinkSuperset(d: WorkoutDraft, key: string): WorkoutDraft {
   return normalizeGroups({ ...d, exercises: [...rest.slice(0, end), { ...ex, supersetGroup: null }, ...rest.slice(end)] })
 }
 
-/** Add a working set (copy of the last row) or an empty warm-up after the last warm-up. */
-export function addSet(d: WorkoutDraft, key: string, warmup = false): WorkoutDraft {
+/**
+ * Add a set: a warm-up (empty, after the last warm-up), a working set (copy of the last working
+ * set, before any drop sets) or a drop set (last set ~20% lighter, at the end).
+ */
+export function addSet(d: WorkoutDraft, key: string, kind: SetKind = 'working'): WorkoutDraft {
   return mapExercise(d, key, (ex) => {
     const rows = [...ex.rows]
-    if (warmup) {
-      const at = rows.filter((r) => r.isWarmup).length
-      rows.splice(at, 0, { ...EMPTY, done: false, isWarmup: true, previous: null, suggestion: null })
+    if (kind === 'warmup') {
+      rows.splice(rows.filter((r) => r.isWarmup).length, 0, blankRow(EMPTY, 'warmup'))
+    } else if (kind === 'drop') {
+      rows.push(blankRow(dropValues(rows.filter((r) => !r.isWarmup).at(-1)), 'drop'))
     } else {
-      const last = rows.filter((r) => !r.isWarmup).at(-1)
+      const last = rows.filter((r) => !r.isWarmup && !r.isDrop).at(-1)
       const values = last
         ? { weightKg: last.weightKg, reps: last.reps, seconds: last.seconds, distanceM: last.distanceM ?? null }
         : EMPTY
-      rows.push({ ...values, done: false, isWarmup: false, previous: null, suggestion: null })
+      const firstDrop = rows.findIndex((r) => r.isDrop)
+      rows.splice(firstDrop === -1 ? rows.length : firstDrop, 0, blankRow(values, 'working'))
     }
     return { ...ex, rows }
   })
@@ -309,6 +339,7 @@ export function toPayload(d: WorkoutDraft, endedAt: Date): WorkoutCreate {
             seconds: ex.measure === 'time' ? r.seconds : null,
             distance_m: ex.measure === 'distance' ? (r.distanceM ?? null) : null,
             is_warmup: r.isWarmup,
+            is_drop: !!r.isDrop,
           })),
       }))
       .filter((ex) => ex.sets.length > 0),

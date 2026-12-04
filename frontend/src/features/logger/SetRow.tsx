@@ -62,7 +62,7 @@ export default function SetRow(props: {
   const { row, measure } = props
   const prev = row.previous ? setLabel(row.previous.weightKg, row.previous.reps, row.previous.seconds, row.previous.distanceM) : '–'
   return (
-    <div className={`set-row${row.done ? ' done' : ''}${row.isWarmup ? ' warmup' : ''}`}>
+    <div className={`set-row${row.done ? ' done' : ''}${row.isWarmup ? ' warmup' : ''}${row.isDrop ? ' drop' : ''}`}>
       <span className="set-label">{props.label}</span>
       <span className="set-prev muted">{prev}</span>
       <span className={`set-sugg ${row.suggestion ? KIND_CLASS[row.suggestion.kind] : 'muted'}`}>

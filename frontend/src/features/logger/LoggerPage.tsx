@@ -87,7 +87,7 @@ export default function LoggerPage() {
     onChange: (key, i, patch) => update((d) => updateSet(d, key, i, patch)),
     onToggle: (key, i) => update((d) => toggleDone(d, key, i)),
     onRemoveSet: (key, i) => update((d) => removeSet(d, key, i)),
-    onAddSet: (key, warmup) => update((d) => addSet(d, key, warmup)),
+    onAddSet: (key, kind) => update((d) => addSet(d, key, kind)),
     onSwap: (exercise) => {
       if (hasLoggedSets(exercise) && !window.confirm(`Replacing ${exercise.name} discards its logged sets. Continue?`)) return
       setPicker({ mode: 'swap', exercise })

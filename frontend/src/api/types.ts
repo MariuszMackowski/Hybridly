@@ -27,6 +27,7 @@ export interface PreviousSet {
   seconds: number | null
   distance_m: number | null
   is_warmup: boolean
+  is_drop: boolean
 }
 
 export interface ExerciseContext {
@@ -42,6 +43,7 @@ export interface SlotIn {
   alternative_exercise_ids: number[]
   warmup_sets: number
   sets: number
+  drop_sets: number
   rep_min: number
   rep_max: number
   superset_group: number | null
@@ -86,6 +88,7 @@ export interface SetIn {
   seconds: number | null
   distance_m: number | null
   is_warmup: boolean
+  is_drop: boolean
 }
 
 export interface WorkoutCreate {

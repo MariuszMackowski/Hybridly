@@ -18,6 +18,7 @@ class PreviousSet(BaseModel):
     seconds: int | None
     distance_m: float | None
     is_warmup: bool
+    is_drop: bool
 
 
 class PreviousSession(BaseModel):
@@ -137,11 +138,13 @@ def _recent_entries_where(
 
 
 def _working_sets(entry: WorkoutExercise | None) -> list[PrevSet]:
-    """Working reps-sets of an entry as suggestion input."""
+    """Working reps-sets of an entry as suggestion input; drop sets would stall progression."""
     if entry is None:
         return []
     return [
-        PrevSet(float(s.weight_kg or 0), s.reps) for s in entry.sets if s.reps and not s.is_warmup
+        PrevSet(float(s.weight_kg or 0), s.reps)
+        for s in entry.sets
+        if s.reps and not s.is_warmup and not s.is_drop
     ]
 
 
@@ -180,6 +183,7 @@ def build_context(
                     seconds=s.seconds,
                     distance_m=s.distance_m,
                     is_warmup=s.is_warmup,
+                    is_drop=s.is_drop,
                 )
                 for s in last.sets
             ],
