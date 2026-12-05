@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useExercises } from '../../api/hooks'
 import type { ExerciseOut } from '../../api/types'
-import { muscleLabel } from '../../lib/muscles'
+import MuscleChips, { hasPrimary } from '../../components/MuscleChips'
 
 const SIMILAR_LIMIT = 8
 
@@ -63,12 +63,9 @@ export default function ExercisePicker(props: {
   const suggestions = [...(props.alternatives ?? []), ...similar(all, current)].filter(
     (e) => !seen.has(e.id) && seen.add(e.id),
   )
-  const muscles = [...new Set(all.flatMap((e) => e.primary_muscles))].sort((a, b) =>
-    muscleLabel(a).localeCompare(muscleLabel(b)),
-  )
   const needle = query.trim().toLowerCase()
   const matches = all
-    .filter((e) => !muscle || e.primary_muscles.includes(muscle))
+    .filter((e) => hasPrimary(e, muscle))
     .filter(
       (e) => !needle || e.name.toLowerCase().includes(needle) || e.aliases.some((a) => a.toLowerCase().includes(needle)),
     )
@@ -90,17 +87,7 @@ export default function ExercisePicker(props: {
           name={(e) => e.name}
           onPick={(e) => props.onPickExisting?.(e.key)}
         />
-        <div className="chips">
-          {muscles.map((m) => (
-            <button
-              key={m}
-              className={`chip${muscle === m ? ' on' : ''}`}
-              onClick={() => setMuscle(muscle === m ? null : m)}
-            >
-              {muscleLabel(m)}
-            </button>
-          ))}
-        </div>
+        <MuscleChips exercises={all} value={muscle} onChange={setMuscle} />
         <input placeholder="Search exercises" value={query} onChange={(e) => setQuery(e.target.value)} />
         <div className="sheet-list">
           {matches.map((e) => (

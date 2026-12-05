@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useArchiveExercise, useExercises } from '../../api/hooks'
 import type { ExerciseOut } from '../../api/types'
 import BackButton from '../../components/BackButton'
+import MuscleChips, { hasPrimary } from '../../components/MuscleChips'
 import ExerciseForm from './ExerciseForm'
 
 type Editing = { exercise: ExerciseOut | null } | null
@@ -11,6 +12,7 @@ export default function ExercisesPage() {
   const exercises = useExercises()
   const archive = useArchiveExercise()
   const [query, setQuery] = useState('')
+  const [muscle, setMuscle] = useState<string | null>(null)
   const [editing, setEditing] = useState<Editing>(null)
 
   if (editing) return (
@@ -21,7 +23,8 @@ export default function ExercisesPage() {
   )
 
   const needle = query.trim().toLowerCase()
-  const list = (exercises.data ?? []).filter((e) => !needle || e.name.toLowerCase().includes(needle))
+  const all = exercises.data ?? []
+  const list = all.filter((e) => hasPrimary(e, muscle) && (!needle || e.name.toLowerCase().includes(needle)))
   return (
     <div className="page stack">
       <BackButton to="/settings" label="Settings" />
@@ -31,6 +34,7 @@ export default function ExercisesPage() {
           + New
         </button>
       </div>
+      <MuscleChips exercises={all} value={muscle} onChange={setMuscle} />
       <input placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} />
       {list.map((e) => (
         <div key={e.id} className="card row spread">
