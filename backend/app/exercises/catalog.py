@@ -1,4 +1,4 @@
-"""Starting exercise database: every exercise found in the user's Gravitus history."""
+"""Starting exercise database: the user's Gravitus history plus common variations."""
 
 from app.exercises.schemas import ExerciseIn
 
@@ -31,6 +31,18 @@ _ROWS: list[tuple[str, str, str, float, float, str]] = [
     ("Farmer’s Carry", "forearms upper_back", "abs", 1.0, 2, "time"),
     ("Barbell Curl", "biceps", "forearms", 0.8, 2.5, ""),
     ("Dumbbell Curl", "biceps", "forearms", 0.8, 1, ""),
+    ("EZ-Bar Curl", "biceps", "forearms", 0.8, 2.5, ""),
+    ("Hammer Curl", "biceps", "forearms", 0.8, 1, ""),
+    ("Rope Hammer Curl", "biceps", "forearms", 0.8, 2.5, ""),
+    ("Reverse Curl", "biceps forearms", "", 0.8, 2.5, ""),
+    ("Incline Dumbbell Curl", "biceps", "forearms", 0.8, 1, ""),
+    ("Spider Curl", "biceps", "", 0.8, 1, ""),
+    ("Preacher Curl", "biceps", "forearms", 0.8, 2.5, ""),
+    ("Machine Preacher Curl", "biceps", "", 0.8, 2.5, ""),
+    ("Concentration Curl", "biceps", "", 0.8, 1, "side"),
+    ("Cable Curl", "biceps", "forearms", 0.8, 2.5, ""),
+    ("Bayesian Cable Curl", "biceps", "", 0.8, 2.5, "side"),
+    ("Chin-Up", "lats biceps", "upper_back", 1.2, 2.5, "bw"),
     ("Skull Crusher", "triceps", "", 0.8, 2.5, ""),
     ("Pushdown", "triceps", "", 0.8, 2.5, ""),
     ("Rope Pushdown", "triceps", "", 0.8, 2.5, ""),

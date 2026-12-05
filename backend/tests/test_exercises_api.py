@@ -1,5 +1,6 @@
 from sqlalchemy import func, select
 
+from app.exercises.catalog import CATALOG
 from app.exercises.models import Exercise
 from app.exercises.service import find_by_name, upsert_catalog
 
@@ -45,9 +46,9 @@ def test_unknown_muscle_returns_422(client):
 
 
 def test_seed_catalog_is_idempotent(db_session):
-    assert upsert_catalog(db_session) == 51
+    assert upsert_catalog(db_session) == len(CATALOG)
     assert upsert_catalog(db_session) == 0
-    assert db_session.scalar(select(func.count()).select_from(Exercise)) == 51
+    assert db_session.scalar(select(func.count()).select_from(Exercise)) == len(CATALOG)
 
 
 def test_muscles_endpoint_lists_all(client):
