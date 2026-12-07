@@ -21,6 +21,12 @@ _ROWS: list[tuple[str, str, str, float, float, str]] = [
     ("Rear Delt Machine", "rear_delts", "upper_back", 0.8, 2.5, ""),
     ("Face Pull", "rear_delts", "upper_back", 0.8, 2.5, ""),
     ("Pull-Up", "lats", "biceps upper_back", 1.2, 2.5, "bw"),
+    ("Wide-Grip Pull-Up", "lats", "upper_back biceps", 1.2, 2.5, "bw"),
+    ("Neutral-Grip Pull-Up", "lats", "biceps upper_back", 1.2, 2.5, "bw"),
+    # Assisted variants progress by reps only (increment 0): more assistance means an easier set.
+    ("Assisted Pull-Up Machine", "lats", "biceps upper_back", 1.0, 0, ""),
+    ("Band-Assisted Pull-Up", "lats", "biceps upper_back", 1.0, 0, "bw"),
+    ("Negative Pull-Up", "lats", "biceps upper_back", 1.0, 0, "bw"),
     ("Lat Pulldown", "lats", "biceps upper_back", 1.2, 2.5, ""),
     ("Fixed Pulldown", "lats", "biceps", 1.2, 2.5, ""),
     ("Barbell Row", "upper_back lats", "rear_delts biceps lower_back", 1.5, 2.5, ""),
