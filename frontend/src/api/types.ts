@@ -14,6 +14,8 @@ export interface ExerciseIn {
   per_side: boolean
   grips: string[]
   default_sets: number
+  default_warmup_sets: number
+  default_drop_sets: number
   note: string | null
 }
 

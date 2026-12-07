@@ -5,7 +5,21 @@ import { parseDecimal } from '../../lib/decimal'
 
 const EMPTY: ExerciseIn = {
   name: '', aliases: [], primary_muscles: [], secondary_muscles: [], measure: 'reps', load_factor: 1,
-  increment_kg: 2.5, is_bodyweight: false, per_side: false, grips: [], default_sets: 3, note: null,
+  increment_kg: 2.5, is_bodyweight: false, per_side: false, grips: [], default_sets: 3,
+  default_warmup_sets: 0, default_drop_sets: 0, note: null,
+}
+
+/** Default set counts used when the exercise is added outside a template. */
+const COUNT_FIELDS = [
+  ['default_warmup_sets', 'Default warm-ups'],
+  ['default_sets', 'Default sets'],
+  ['default_drop_sets', 'Default drops'],
+] as const
+
+/** Whole number clamped to [min, max]; `fallback` when empty or not a number. */
+const toCount = (text: string, min: number, max: number, fallback: number) => {
+  const n = Number.parseInt(text, 10)
+  return Number.isNaN(n) ? fallback : Math.min(max, Math.max(min, n))
 }
 
 /** Toggleable chips for picking muscles. */
@@ -34,7 +48,11 @@ export default function ExerciseForm(props: { exercise: ExerciseOut | null; onDo
   const [increment, setIncrement] = useState(String(form.increment_kg))
   const [loadFactor, setLoadFactor] = useState(String(form.load_factor))
   const [grips, setGrips] = useState((form.grips ?? []).join(', '))
-  const [defaultSets, setDefaultSets] = useState(String(form.default_sets))
+  const [counts, setCounts] = useState({
+    default_sets: String(form.default_sets),
+    default_warmup_sets: String(form.default_warmup_sets),
+    default_drop_sets: String(form.default_drop_sets),
+  })
   const muscles = useMuscles().data ?? []
   const save = useSaveExercise()
   const set = <K extends keyof ExerciseIn>(key: K, value: ExerciseIn[K]) => setForm((f) => ({ ...f, [key]: value }))
@@ -45,7 +63,9 @@ export default function ExerciseForm(props: { exercise: ExerciseOut | null; onDo
       ...form,
       increment_kg: parseDecimal(increment) ?? 0,
       load_factor: parseDecimal(loadFactor) ?? 1,
-      default_sets: Math.min(20, Math.max(1, Number.parseInt(defaultSets, 10) || 3)),
+      default_sets: toCount(counts.default_sets, 1, 20, 3),
+      default_warmup_sets: toCount(counts.default_warmup_sets, 0, 10, 0),
+      default_drop_sets: toCount(counts.default_drop_sets, 0, 5, 0),
       grips: [...new Set(grips.split(',').map((g) => g.trim()).filter(Boolean))],
     }
     save.mutate({ id: props.exercise?.id ?? null, body }, { onSuccess: props.onDone })
@@ -76,10 +96,6 @@ export default function ExerciseForm(props: { exercise: ExerciseOut | null; onDo
           <input inputMode="decimal" value={loadFactor} onChange={(e) => setLoadFactor(e.target.value)} />
         </label>
         <label>
-          Default sets
-          <input inputMode="numeric" value={defaultSets} onChange={(e) => setDefaultSets(e.target.value)} />
-        </label>
-        <label>
           Measure
           <select value={form.measure} onChange={(e) => set('measure', e.target.value as ExerciseIn['measure'])}>
             <option value="reps">reps</option>
@@ -87,6 +103,14 @@ export default function ExerciseForm(props: { exercise: ExerciseOut | null; onDo
             <option value="distance">distance</option>
           </select>
         </label>
+      </div>
+      <div className="row">
+        {COUNT_FIELDS.map(([key, label]) => (
+          <label key={key}>
+            {label}
+            <input inputMode="numeric" value={counts[key]} onChange={(e) => setCounts((c) => ({ ...c, [key]: e.target.value }))} />
+          </label>
+        ))}
       </div>
       <div className="row">
         <label className="row check-item">

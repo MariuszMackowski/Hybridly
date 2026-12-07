@@ -16,7 +16,8 @@ const NOW = new Date('2026-11-04T07:00:00Z')
 function exercise(id: number, name: string, extra: Partial<ExerciseOut> = {}): ExerciseOut {
   return {
     id, name, aliases: [], primary_muscles: ['chest'], secondary_muscles: [], measure: 'reps',
-    load_factor: 1, increment_kg: 2.5, is_bodyweight: false, per_side: false, grips: [], default_sets: 3, note: null,
+    load_factor: 1, increment_kg: 2.5, is_bodyweight: false, per_side: false, grips: [], default_sets: 3,
+    default_warmup_sets: 0, default_drop_sets: 0, note: null,
     archived: false, ...extra,
   }
 }

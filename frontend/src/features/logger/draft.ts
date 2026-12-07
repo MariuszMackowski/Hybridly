@@ -185,9 +185,17 @@ export const swapExercise = (d: WorkoutDraft, key: string, ctx: ExerciseContext)
 export const setGrip = (d: WorkoutDraft, key: string, grip: string | null) =>
   mapExercise(d, key, (ex) => ({ ...ex, grip }))
 
+/** Targets for an exercise added outside a template: its own default set counts. */
+const exerciseTargets = ({ exercise: e }: ExerciseContext): Targets => ({
+  ...DEFAULT_TARGETS,
+  sets: e.default_sets ?? DEFAULT_TARGETS.sets,
+  warmupSets: e.default_warmup_sets ?? 0,
+  dropSets: e.default_drop_sets ?? 0,
+})
+
 export const addExercise = (d: WorkoutDraft, ctx: ExerciseContext): WorkoutDraft => ({
   ...d,
-  exercises: [...d.exercises, newExercise(ctx, { ...DEFAULT_TARGETS, sets: ctx.exercise.default_sets ?? DEFAULT_TARGETS.sets })],
+  exercises: [...d.exercises, newExercise(ctx, exerciseTargets(ctx))],
 })
 
 export const removeExercise = (d: WorkoutDraft, key: string): WorkoutDraft =>

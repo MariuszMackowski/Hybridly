@@ -30,5 +30,7 @@ class Exercise(Base):
     per_side: Mapped[bool] = mapped_column(default=False, server_default="false")
     grips: Mapped[list[str]] = mapped_column(ARRAY(String), default=list, server_default="{}")
     default_sets: Mapped[int] = mapped_column(default=3, server_default="3")
+    default_warmup_sets: Mapped[int] = mapped_column(default=0, server_default="0")
+    default_drop_sets: Mapped[int] = mapped_column(default=0, server_default="0")
     note: Mapped[str | None]
     archived: Mapped[bool] = mapped_column(default=False, server_default="false")
