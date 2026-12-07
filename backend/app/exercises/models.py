@@ -29,5 +29,6 @@ class Exercise(Base):
     is_bodyweight: Mapped[bool] = mapped_column(default=False, server_default="false")
     per_side: Mapped[bool] = mapped_column(default=False, server_default="false")
     grips: Mapped[list[str]] = mapped_column(ARRAY(String), default=list, server_default="{}")
+    default_sets: Mapped[int] = mapped_column(default=3, server_default="3")
     note: Mapped[str | None]
     archived: Mapped[bool] = mapped_column(default=False, server_default="false")

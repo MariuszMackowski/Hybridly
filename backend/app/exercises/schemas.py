@@ -18,6 +18,8 @@ class ExerciseIn(BaseModel):
     is_bodyweight: bool = False
     per_side: bool = False
     grips: list[Annotated[str, Field(min_length=1, max_length=40)]] = []
+    # Working sets when the exercise is added to a workout outside a template.
+    default_sets: int = Field(default=3, ge=1, le=20)
     note: str | None = None
 
 

@@ -5,7 +5,7 @@ import { parseDecimal } from '../../lib/decimal'
 
 const EMPTY: ExerciseIn = {
   name: '', aliases: [], primary_muscles: [], secondary_muscles: [], measure: 'reps', load_factor: 1,
-  increment_kg: 2.5, is_bodyweight: false, per_side: false, grips: [], note: null,
+  increment_kg: 2.5, is_bodyweight: false, per_side: false, grips: [], default_sets: 3, note: null,
 }
 
 /** Toggleable chips for picking muscles. */
@@ -34,6 +34,7 @@ export default function ExerciseForm(props: { exercise: ExerciseOut | null; onDo
   const [increment, setIncrement] = useState(String(form.increment_kg))
   const [loadFactor, setLoadFactor] = useState(String(form.load_factor))
   const [grips, setGrips] = useState((form.grips ?? []).join(', '))
+  const [defaultSets, setDefaultSets] = useState(String(form.default_sets))
   const muscles = useMuscles().data ?? []
   const save = useSaveExercise()
   const set = <K extends keyof ExerciseIn>(key: K, value: ExerciseIn[K]) => setForm((f) => ({ ...f, [key]: value }))
@@ -44,6 +45,7 @@ export default function ExerciseForm(props: { exercise: ExerciseOut | null; onDo
       ...form,
       increment_kg: parseDecimal(increment) ?? 0,
       load_factor: parseDecimal(loadFactor) ?? 1,
+      default_sets: Math.min(20, Math.max(1, Number.parseInt(defaultSets, 10) || 3)),
       grips: [...new Set(grips.split(',').map((g) => g.trim()).filter(Boolean))],
     }
     save.mutate({ id: props.exercise?.id ?? null, body }, { onSuccess: props.onDone })
@@ -72,6 +74,10 @@ export default function ExerciseForm(props: { exercise: ExerciseOut | null; onDo
         <label>
           Load factor
           <input inputMode="decimal" value={loadFactor} onChange={(e) => setLoadFactor(e.target.value)} />
+        </label>
+        <label>
+          Default sets
+          <input inputMode="numeric" value={defaultSets} onChange={(e) => setDefaultSets(e.target.value)} />
         </label>
         <label>
           Measure

@@ -187,7 +187,7 @@ export const setGrip = (d: WorkoutDraft, key: string, grip: string | null) =>
 
 export const addExercise = (d: WorkoutDraft, ctx: ExerciseContext): WorkoutDraft => ({
   ...d,
-  exercises: [...d.exercises, newExercise(ctx, DEFAULT_TARGETS)],
+  exercises: [...d.exercises, newExercise(ctx, { ...DEFAULT_TARGETS, sets: ctx.exercise.default_sets ?? DEFAULT_TARGETS.sets })],
 })
 
 export const removeExercise = (d: WorkoutDraft, key: string): WorkoutDraft =>

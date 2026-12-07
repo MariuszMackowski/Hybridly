@@ -13,6 +13,7 @@ export interface ExerciseIn {
   is_bodyweight: boolean
   per_side: boolean
   grips: string[]
+  default_sets: number
   note: string | null
 }
 
