@@ -89,6 +89,7 @@ def to_out(db: Session, template: WorkoutTemplate) -> TemplateOut:
                 rep_min=s.rep_min,
                 rep_max=s.rep_max,
                 superset_group=s.superset_group,
+                target_rir=s.target_rir,
                 note=s.note,
                 position=s.position,
                 exercise_name=s.exercise.name,

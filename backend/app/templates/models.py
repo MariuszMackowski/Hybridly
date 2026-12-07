@@ -51,6 +51,7 @@ class TemplateSlot(Base):
     rep_min: Mapped[int]
     rep_max: Mapped[int]
     superset_group: Mapped[int | None]
+    target_rir: Mapped[int | None]
     note: Mapped[str | None]
 
     template: Mapped[WorkoutTemplate] = relationship(back_populates="slots")

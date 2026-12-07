@@ -25,7 +25,7 @@ function exercise(id: number, name: string, extra: Partial<ExerciseOut> = {}): E
 function slot(exerciseId: number, name: string, extra: Partial<SlotOut> = {}): SlotOut {
   return {
     block: 'main', exercise_id: exerciseId, alternative_exercise_ids: [], warmup_sets: 0, sets: 2, drop_sets: 0,
-    rep_min: 6, rep_max: 8, superset_group: null, note: null, position: 0, exercise_name: name,
+    rep_min: 6, rep_max: 8, superset_group: null, target_rir: null, note: null, position: 0, exercise_name: name,
     alternatives: [], ...extra,
   }
 }
@@ -42,7 +42,7 @@ function ctx(ex: ExerciseOut, prev: [number, number, boolean?][] = [],
     grip: null,
     previous: prev.length
       ? { workout_id: 9, started_at: '2026-11-01T07:00:00Z',
-          sets: prev.map(([w, r, wu]) => ({ weight_kg: w, reps: r, seconds: null, distance_m: null, is_warmup: !!wu, is_drop: false })) }
+          sets: prev.map(([w, r, wu]) => ({ weight_kg: w, reps: r, seconds: null, distance_m: null, is_warmup: !!wu, is_drop: false, effort: null })) }
       : null,
     suggestions: sugg.map(([w, r]) => ({ weight_kg: w, reps: r, kind: 'increase' as const })),
   }
@@ -139,7 +139,7 @@ describe('draft', () => {
     expect(payload.template_id).toBe(1)
     expect(payload.exercises).toEqual([
       { exercise_id: 1, superset_group: null, grip: null,
-        sets: [{ weight_kg: 60, reps: 8, seconds: null, distance_m: null, is_warmup: false, is_drop: false }] },
+        sets: [{ weight_kg: 60, reps: 8, seconds: null, distance_m: null, is_warmup: false, is_drop: false, effort: null }] },
     ])
   })
 

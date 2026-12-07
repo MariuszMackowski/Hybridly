@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -13,6 +14,7 @@ class SetIn(BaseModel):
     distance_m: float | None = Field(default=None, gt=0)
     is_warmup: bool = False
     is_drop: bool = False
+    effort: Literal["easy", "ok", "hard"] | None = None
 
     @model_validator(mode="after")
     def _one_result(self) -> "SetIn":
@@ -55,6 +57,7 @@ class SetOut(BaseModel):
     distance_m: float | None
     is_warmup: bool
     is_drop: bool
+    effort: str | None
     e1rm_kg: float | None
     is_pr: bool
 

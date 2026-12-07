@@ -28,7 +28,7 @@ export function useDraft() {
 export async function startDraft(template: TemplateOut | null): Promise<WorkoutDraft> {
   const slots = template?.slots ?? []
   const contexts = await Promise.all(
-    slots.map((s) => fetchContext(s.exercise_id, s.sets, s.rep_min, s.rep_max)),
+    slots.map((s) => fetchContext(s.exercise_id, s.sets, s.rep_min, s.rep_max, null, s.target_rir)),
   )
   const byId = Object.fromEntries(contexts.map((c) => [c.exercise.id, c]))
   const draft = createDraft(template, byId, new Date(), uuid())

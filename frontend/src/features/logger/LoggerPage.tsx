@@ -4,6 +4,7 @@ import { fetchContext, useSaveWorkout } from '../../api/hooks'
 import {
   addExercise,
   addSet,
+  setEffort,
   displayOrder,
   hasLoggedSets,
   removeExercise,
@@ -88,6 +89,7 @@ export default function LoggerPage() {
     onToggle: (key, i) => update((d) => toggleDone(d, key, i)),
     onRemoveSet: (key, i) => update((d) => removeSet(d, key, i)),
     onAddSet: (key, kind) => update((d) => addSet(d, key, kind)),
+    onEffort: (key, i, effort) => update((d) => setEffort(d, key, i, effort)),
     onSwap: (exercise) => {
       if (hasLoggedSets(exercise) && !window.confirm(`Replacing ${exercise.name} discards its logged sets. Continue?`)) return
       setPicker({ mode: 'swap', exercise })
@@ -104,7 +106,7 @@ export default function LoggerPage() {
     update((d) => setGrip(d, ex.key, grip))
     if (hasLoggedSets(ex)) return
     try {
-      const ctx = await fetchContext(ex.exerciseId, ex.sets, ex.repMin, ex.repMax, grip)
+      const ctx = await fetchContext(ex.exerciseId, ex.sets, ex.repMin, ex.repMax, grip, ex.targetRir)
       update((d) => {
         const current = d.exercises.find((e) => e.key === ex.key)
         return current && current.grip === grip && !hasLoggedSets(current) ? swapExercise(d, ex.key, ctx) : d
@@ -121,7 +123,7 @@ export default function LoggerPage() {
     try {
       if (current?.mode === 'swap') {
         const ex = current.exercise
-        const ctx = await fetchContext(exerciseId, ex.sets, ex.repMin, ex.repMax)
+        const ctx = await fetchContext(exerciseId, ex.sets, ex.repMin, ex.repMax, null, ex.targetRir)
         update((d) => swapExercise(d, ex.key, ctx))
       } else if (current?.mode === 'superset') {
         const ex = current.exercise

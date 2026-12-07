@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { Effort } from '../../api/types'
 import type { DraftExercise, DraftSet, SetKind, SetValues } from './draft'
 import { MEASURE_UNIT } from '../../lib/format'
 import SetRow from './SetRow'
@@ -8,6 +9,7 @@ export type CardActions = {
   onToggle: (key: string, index: number) => void
   onRemoveSet: (key: string, index: number) => void
   onAddSet: (key: string, kind: SetKind) => void
+  onEffort: (key: string, index: number, effort: Effort) => void
   onSwap: (exercise: DraftExercise) => void
   onHistory: (exercise: DraftExercise) => void
   onGrip: (exercise: DraftExercise, grip: string) => void
@@ -54,6 +56,7 @@ export default function ExerciseCard(props: { group: DraftExercise[]; actions: C
           <span className="muted target">
             {ex.sets} × {ex.repMin === ex.repMax ? ex.repMin : `${ex.repMin}–${ex.repMax}`}
             {ex.measure === 'time' && ' s'}
+            {ex.targetRir != null && ` @ RIR ${ex.targetRir}`}
           </span>
         </div>
       ))}
@@ -91,6 +94,7 @@ export default function ExerciseCard(props: { group: DraftExercise[]; actions: C
           onChange={(patch) => actions.onChange(ex.key, index, patch)}
           onToggle={() => actions.onToggle(ex.key, index)}
           onRemove={() => (!row.done || window.confirm('Remove this logged set?')) && actions.onRemoveSet(ex.key, index)}
+          onEffort={ex.targetRir != null && !row.isWarmup ? (effort) => actions.onEffort(ex.key, index, effort) : undefined}
         />
       ))}
       {group.map((ex) => (

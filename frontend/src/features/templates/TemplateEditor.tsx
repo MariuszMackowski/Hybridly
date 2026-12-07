@@ -88,7 +88,7 @@ export default function TemplateEditor() {
       const slot: SlotIn = {
         block: 'main', exercise_id: exerciseId, alternative_exercise_ids: [], warmup_sets: 0, sets: 3, drop_sets: 0,
         ...(isTimed(exerciseId) ? { rep_min: 30, rep_max: 45 } : { rep_min: 8, rep_max: 10 }),
-        superset_group: null, note: null,
+        superset_group: null, target_rir: null, note: null,
       }
       setForm((f) => ({ ...f, slots: [...f.slots, slot] }))
     } else if (target.kind === 'main') {
@@ -162,6 +162,7 @@ export default function TemplateEditor() {
               </select>
             </label>
             <IntField label="Superset #" value={slot.superset_group} onChange={(v) => setSlot(i, { superset_group: v })} />
+            <IntField label="RIR" value={slot.target_rir} onChange={(v) => setSlot(i, { target_rir: v === null ? null : Math.min(v, 5) })} />
           </div>
           <div className="chips">
             {slot.alternative_exercise_ids.map((a) => (

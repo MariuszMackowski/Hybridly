@@ -17,6 +17,7 @@ class SlotIn(BaseModel):
     rep_min: int = Field(ge=1, le=600)
     rep_max: int = Field(ge=1, le=600)
     superset_group: int | None = None
+    target_rir: int | None = Field(default=None, ge=0, le=5)
     note: str | None = None
 
     @model_validator(mode="after")

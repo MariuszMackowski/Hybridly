@@ -63,11 +63,12 @@ def exercise_context(
     rep_min: int = Query(8, ge=1, le=600),
     rep_max: int = Query(10, ge=1, le=600),
     grip: str | None = None,
+    rir: int | None = Query(None, ge=0, le=5),
     db: Session = Depends(get_db),
 ):
     """Previous session and suggestions for the workout logger; grip defaults to the last used."""
     exercise = get_exercise_or_404(db, exercise_id)
-    return build_context(db, exercise, sets, rep_min, max(rep_min, rep_max), grip)
+    return build_context(db, exercise, sets, rep_min, max(rep_min, rep_max), grip, rir)
 
 
 @router.get("/exercises/{exercise_id}/progress", response_model=ExerciseProgress)

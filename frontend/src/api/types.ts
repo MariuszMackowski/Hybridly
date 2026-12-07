@@ -1,6 +1,7 @@
 export type SuggestionKind = 'increase' | 'hold' | 'reduce'
 export type Measure = 'reps' | 'time' | 'distance'
 export type Block = 'main' | 'finisher'
+export type Effort = 'easy' | 'ok' | 'hard'
 
 export interface ExerciseIn {
   name: string
@@ -31,6 +32,7 @@ export interface PreviousSet {
   distance_m: number | null
   is_warmup: boolean
   is_drop: boolean
+  effort: Effort | null
 }
 
 export interface ExerciseContext {
@@ -50,6 +52,7 @@ export interface SlotIn {
   rep_min: number
   rep_max: number
   superset_group: number | null
+  target_rir: number | null
   note: string | null
 }
 
@@ -92,6 +95,7 @@ export interface SetIn {
   distance_m: number | null
   is_warmup: boolean
   is_drop: boolean
+  effort: Effort | null
 }
 
 export interface WorkoutCreate {

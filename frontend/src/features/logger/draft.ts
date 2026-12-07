@@ -1,5 +1,6 @@
 import type {
   Block,
+  Effort,
   ExerciseContext,
   Measure,
   SuggestionKind,
@@ -20,6 +21,8 @@ export type DraftSet = SetValues & {
   isWarmup: boolean
   /** Optional so drafts saved before drop sets still load. */
   isDrop?: boolean
+  /** How the set felt; only asked on exercises with a target RIR. */
+  effort?: Effort | null
   previous: SetValues | null
   suggestion: { weightKg: number; reps: number; kind: SuggestionKind; reason?: string | null } | null
 }
@@ -41,6 +44,8 @@ export type DraftExercise = {
   repMin: number
   repMax: number
   supersetGroup: number | null
+  /** Reps-in-reserve target from the template slot; optional so older drafts still load. */
+  targetRir?: number | null
   block: Block
   rows: DraftSet[]
 }
@@ -158,6 +163,7 @@ export function createDraft(
         {
           alternatives: [{ id: slot.exercise_id, name: slot.exercise_name }, ...slot.alternatives],
           supersetGroup: slot.superset_group,
+          targetRir: slot.target_rir,
           block: slot.block,
         },
       ),
@@ -297,6 +303,10 @@ export const removeSet = (d: WorkoutDraft, key: string, index: number) =>
 export const updateSet = (d: WorkoutDraft, key: string, index: number, patch: Partial<SetValues>) =>
   mapRow(d, key, index, (r) => ({ ...r, ...patch }))
 
+/** Mark how a set felt; picking the current value again clears it. */
+export const setEffort = (d: WorkoutDraft, key: string, index: number, effort: Effort) =>
+  mapRow(d, key, index, (r) => ({ ...r, effort: r.effort === effort ? null : effort }))
+
 /** Tick/untick a set; ticking (re)starts the rest timer. */
 export function toggleDone(d: WorkoutDraft, key: string, index: number, now: Date = new Date()): WorkoutDraft {
   const row = d.exercises.find((ex) => ex.key === key)?.rows[index]
@@ -348,6 +358,7 @@ export function toPayload(d: WorkoutDraft, endedAt: Date): WorkoutCreate {
             distance_m: ex.measure === 'distance' ? (r.distanceM ?? null) : null,
             is_warmup: r.isWarmup,
             is_drop: !!r.isDrop,
+            effort: r.effort ?? null,
           })),
       }))
       .filter((ex) => ex.sets.length > 0),
