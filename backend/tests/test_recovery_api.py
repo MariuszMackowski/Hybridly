@@ -35,9 +35,9 @@ def test_recent_gym_and_run_lower_recovery_and_color_muscles(client, db_session)
     assert today["strength"] > 0
 
 
-def test_warmups_do_not_add_load(client, db_session):
+def test_warmups_add_load(client, db_session):
     bench = make_exercise(db_session, "Bench Press")
     make_workout(db_session, bench, [(20, 10, None, True)] * 3, started_at=NOW - timedelta(hours=1))
     recompute_stats(db_session)
     db_session.commit()
-    assert client.get("/api/recovery").json()["recovery_pct"] == 100
+    assert client.get("/api/recovery").json()["recovery_pct"] < 100

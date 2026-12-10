@@ -25,7 +25,7 @@ class SetPair(BaseModel):
 
 
 class ProgressSession(BaseModel):
-    """Per-workout summary of an exercise's working reps sets."""
+    """Per-workout summary of an exercise's reps sets (warm-ups count in sets and volume)."""
 
     workout_id: int
     started_at: datetime
@@ -92,16 +92,21 @@ class ExerciseProgress(BaseModel):
 
 @dataclass
 class _Entry:
-    """A logged entry with its working sets and the bodyweight added to them."""
+    """A logged entry with its reps sets (warm-ups included) and the bodyweight added to them."""
 
     entry: WorkoutExercise
     sets: list[WorkoutSet]
     extra_kg: float
 
+    @property
+    def working(self) -> list[WorkoutSet]:
+        """Sets that set records and targets: without warm-ups, unless there are only warm-ups."""
+        return [s for s in self.sets if not s.is_warmup] or self.sets
 
-def working_sets(entry: WorkoutExercise) -> list[WorkoutSet]:
-    """Working sets that have reps."""
-    return [s for s in entry.sets if s.reps and not s.is_warmup]
+
+def rep_sets(entry: WorkoutExercise) -> list[WorkoutSet]:
+    """Sets that have reps. Warm-ups count as work (sets, volume); records and targets skip them."""
+    return [s for s in entry.sets if s.reps]
 
 
 def sets_volume(sets: list[WorkoutSet], extra_kg: float = 0) -> float:
@@ -111,7 +116,7 @@ def sets_volume(sets: list[WorkoutSet], extra_kg: float = 0) -> float:
 
 def _session(e: _Entry) -> ProgressSession:
     """Summarise one entry."""
-    top = max(e.sets, key=lambda s: (float(s.weight_kg or 0), s.reps))
+    top = max(e.working, key=lambda s: (float(s.weight_kg or 0), s.reps))
     e1rms = [float(s.e1rm_kg) for s in e.sets if s.e1rm_kg is not None]
     return ProgressSession(
         workout_id=e.entry.workout_id,
@@ -158,7 +163,7 @@ def _set_record(e: _Entry, s: WorkoutSet, value: float) -> RecordValue:
 
 def _records(entries: list[_Entry]) -> Records:
     """Best e1RM, heaviest set, biggest set (kg × reps) and best session volume."""
-    pairs = [(e, s) for e in entries for s in e.sets]
+    pairs = [(e, s) for e in entries for s in e.working]
     if not pairs:
         return Records()
     rated = [(e, s) for e, s in pairs if s.e1rm_kg is not None]
@@ -204,7 +209,7 @@ def _to_beat(last: _Entry, increment_kg: float) -> ToBeat | None:
     if not e1rms:
         return None
     target = max(e1rms)
-    top = max(float(s.weight_kg or 0) for s in last.sets)
+    top = max(float(s.weight_kg or 0) for s in last.working)
     weights = [top, top + increment_kg] if increment_kg > 0 else [top]
     options = []
     for weight in weights:
@@ -227,7 +232,7 @@ def _entries(db: Session, exercise: Exercise, grip: str | None) -> tuple[list[_E
     bodyweight = bodyweight_lookup(db) if exercise.is_bodyweight else None
     entries = []
     for row in rows:
-        sets = working_sets(row)
+        sets = rep_sets(row)
         if not sets or (grip is not None and row.grip != grip):
             continue
         if entries and entries[-1].entry.workout_id == row.workout_id:

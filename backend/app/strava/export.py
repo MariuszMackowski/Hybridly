@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.progression.progress import sets_volume, working_sets
+from app.progression.progress import sets_volume, rep_sets
 from app.strava import client
 from app.time import local_tz
 from app.workouts.format import exercise_line, set_text
@@ -32,9 +32,9 @@ def describe(db: Session, workout: Workout) -> str:
     """Description text: totals (same volume as the workout summary), exercises and PRs."""
     entries = workout.exercises
     extra = bodyweight_at(db, workout)(workout)
-    working = [s for e in entries for s in working_sets(e)]
+    working = [s for e in entries for s in rep_sets(e)]
     volume = round(
-        sum(sets_volume(working_sets(e), extra if e.exercise.is_bodyweight else 0) for e in entries)
+        sum(sets_volume(rep_sets(e), extra if e.exercise.is_bodyweight else 0) for e in entries)
     )
     lines = [f"{MARKER} · {len(entries)} exercises · {len(working)} sets · {volume:,} kg"]
     lines += [exercise_line(e) for e in entries]

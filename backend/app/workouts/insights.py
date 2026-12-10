@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.bodyweight.service import bodyweight_lookup
-from app.progression.progress import SetPair, sets_volume, working_sets
+from app.progression.progress import SetPair, sets_volume, rep_sets
 from app.time import local_date
 from app.workouts.models import Workout, WorkoutExercise, WorkoutSet
 
@@ -78,13 +78,13 @@ def _reference(db: Session, workout: Workout, entry: WorkoutExercise) -> Workout
         .options(selectinload(WorkoutExercise.sets), selectinload(WorkoutExercise.workout))
     ).all()
     target = workout.started_at - timedelta(days=COMPARE_DAYS)
-    candidates = [e for e in earlier if working_sets(e)]
+    candidates = [e for e in earlier if rep_sets(e)]
     return min(candidates, key=lambda e: abs(e.workout.started_at - target), default=None)
 
 
 def _insight(db: Session, workout: Workout, entry: WorkoutExercise, bodyweight: BodyweightAt):
     """Insight for one entry, None when it has no working reps sets."""
-    sets = working_sets(entry)
+    sets = rep_sets(entry)
     if not sets:
         return None
     extra = bodyweight(workout) if entry.exercise.is_bodyweight else 0
@@ -93,7 +93,7 @@ def _insight(db: Session, workout: Workout, entry: WorkoutExercise, bodyweight: 
     volume = sets_volume(sets, extra)
     reps = sum(s.reps for s in sets)
     ref = _reference(db, workout, entry)
-    ref_sets = working_sets(ref) if ref else []
+    ref_sets = rep_sets(ref) if ref else []
     ref_best = _best(ref_sets)
     ref_extra = bodyweight(ref.workout) if ref and entry.exercise.is_bodyweight else 0
     ref_amount = (
@@ -119,7 +119,7 @@ def _muscles(workout: Workout, extra: float) -> list[MuscleVolume]:
     """Volume per muscle: full for primary muscles, half for secondary, biggest first."""
     totals: dict[str, float] = defaultdict(float)
     for entry in workout.exercises:
-        volume = sets_volume(working_sets(entry), extra if entry.exercise.is_bodyweight else 0)
+        volume = sets_volume(rep_sets(entry), extra if entry.exercise.is_bodyweight else 0)
         for muscle in entry.exercise.primary_muscles:
             totals[muscle] += volume
         for muscle in entry.exercise.secondary_muscles:

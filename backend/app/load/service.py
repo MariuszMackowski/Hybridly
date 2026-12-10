@@ -21,6 +21,7 @@ from app.load.model import (
     region_recovery,
     strength_set_load,
 )
+from app.progression.e1rm import estimate_1rm
 from app.time import local_date, utc_now
 from app.workouts.models import Workout, WorkoutExercise, WorkoutSet
 
@@ -62,8 +63,17 @@ class RecoveryOut(BaseModel):
     week: list[DayLoad]
 
 
+def _set_e1rm(workout_set: WorkoutSet, exercise: Exercise) -> float | None:
+    """Stored e1RM; warm-ups have none (so they never set PRs), so it is estimated for the load."""
+    if workout_set.e1rm_kg:
+        return float(workout_set.e1rm_kg)
+    if workout_set.is_warmup and workout_set.reps and not exercise.is_bodyweight:
+        return estimate_1rm(float(workout_set.weight_kg or 0), workout_set.reps)
+    return None
+
+
 def _working_sets(db: Session, *where) -> list[tuple[int, Event]]:
-    """(workout id, event) per working set matching `where`, with muscle hard-set equivalents."""
+    """(workout id, event) per set (warm-ups included) matching `where`, with muscle hard-set equivalents."""
     best = dict(
         db.execute(
             select(WorkoutExercise.exercise_id, func.max(WorkoutSet.e1rm_kg))
@@ -76,12 +86,13 @@ def _working_sets(db: Session, *where) -> list[tuple[int, Event]]:
         .join(WorkoutExercise, WorkoutSet.workout_exercise_id == WorkoutExercise.id)
         .join(Workout, WorkoutExercise.workout_id == Workout.id)
         .join(Exercise, WorkoutExercise.exercise_id == Exercise.id)
-        .where(WorkoutSet.is_warmup.is_(False), *where)
+        .where(*where)
     ).all()
     out = []
     for workout_set, exercise, workout_id, started_at in rows:
         top = best.get(exercise.id)
-        rel = float(workout_set.e1rm_kg) / float(top) if workout_set.e1rm_kg and top else None
+        e1rm = _set_e1rm(workout_set, exercise)
+        rel = e1rm / float(top) if e1rm and top else None
         sides = 2 if exercise.per_side else 1
         hard = (rel or 0.6) * sides
         muscles = {m: hard for m in exercise.primary_muscles}

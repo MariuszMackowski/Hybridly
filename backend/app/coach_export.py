@@ -148,7 +148,7 @@ def _comparison_text(planned: PlanSession, activity: Activity) -> str:
 
 
 def _week_table(workouts, activities, planned, start: date, end: date) -> list[str]:
-    """Per-week counts: gym sessions, working sets, runs, run km vs planned km."""
+    """Per-week counts: gym sessions, sets (warm-ups included), runs, run km vs planned km."""
     monday = start - timedelta(days=start.weekday())
     rows: dict[date, dict[str, float]] = {}
     while monday <= end:
@@ -162,7 +162,7 @@ def _week_table(workouts, activities, planned, start: date, end: date) -> list[s
     for w in workouts:
         row = bucket(local_date(w.started_at))
         row["gym"] += 1
-        row["sets"] += sum(1 for e in w.exercises for s in e.sets if not s.is_warmup)
+        row["sets"] += sum(len(e.sets) for e in w.exercises)
     for a in activities:
         if a.sport == "run":
             row = bucket(local_date(a.started_at))
@@ -171,7 +171,7 @@ def _week_table(workouts, activities, planned, start: date, end: date) -> list[s
     for p in planned:
         bucket(p.date)["planned_km"] += p.distance_km or 0
     lines = [
-        "| Week of | Gym | Working sets | Runs | Run km | Planned km |",
+        "| Week of | Gym | Sets | Runs | Run km | Planned km |",
         "|---|---|---|---|---|---|",
     ]
     for week, r in rows.items():
