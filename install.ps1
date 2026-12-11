@@ -101,6 +101,8 @@ function Start-Stack {
 }
 
 function Main {
+    # Windows PowerShell 5.1 turns native stderr into errors under 'Stop'; exit codes are checked instead.
+    $ErrorActionPreference = 'Continue'
     Require
     Fetch-Code
     Write-Env
