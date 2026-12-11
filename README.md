@@ -23,6 +23,14 @@ curl -fsSL https://raw.githubusercontent.com/MariuszMackowski/Hybridly/main/inst
 
 It clones into `~/hybridly`, writes `.env` (random DB password, port, timezone), builds and starts the stack, seeds the exercise catalog and optionally adds a systemd unit that starts the app on boot. Re-run it to update.
 
+On Windows with Docker Desktop and Git, in PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/MariuszMackowski/Hybridly/main/install.ps1 | iex
+```
+
+Same steps, cloned into `%USERPROFILE%\hybridly`. For autostart, enable "Start Docker Desktop when you sign in" in Docker Desktop.
+
 Manual setup instead:
 
 ```bash
