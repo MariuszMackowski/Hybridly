@@ -44,6 +44,13 @@ def _is_unauthorized(error: BaseException) -> bool:
     return cause is not None and cause is not error and _is_unauthorized(cause)
 
 
+def _innermost(error: BaseException) -> BaseException:
+    """The real error inside single-exception groups (the MCP task group wraps every failure)."""
+    while isinstance(error, BaseExceptionGroup) and len(error.exceptions) == 1:
+        error = error.exceptions[0]
+    return error
+
+
 class CorosClient(Protocol):
     """Calls the sync needs; each returns the tool's raw text (FIT: bytes)."""
 
@@ -93,9 +100,11 @@ class McpCorosClient:
         try:
             return anyio.run(self._call, tool, args)
         except BaseException as error:
-            if isinstance(error, CorosError) or not _is_unauthorized(error):
+            if isinstance(error, CorosError):
                 raise
-            raise CorosAuthError("COROS rejected the access token") from error
+            if _is_unauthorized(error):
+                raise CorosAuthError("COROS rejected the access token") from error
+            raise _innermost(error) from error
 
     def list_records(self, start: date, end: date) -> str:
         """querySportRecords for a date window."""
@@ -112,17 +121,18 @@ class McpCorosClient:
         return _blob(self._run("downloadActivityFitFiles", args))
 
     def activity_detail(self, label_id: str, sport_type: int) -> str:
-        """getActivityDetail text (training load, TE)."""
-        return _text(self._run("getActivityDetail", {"labelId": label_id, "sportType": sport_type}))
+        """queryActivitySummary text (training load, TE)."""
+        args = {"labelId": label_id, "sportType": sport_type}
+        return _text(self._run("queryActivitySummary", args))
 
     def recovery(self) -> str:
-        """queryRecoveryStatus text."""
-        return _text(self._run("queryRecoveryStatus", {}))
+        """Current recovery status (EvoLab recovery section)."""
+        return _text(self._run("queryEvoLab", {"section": "recovery"}))
 
     def training_load(self, days: int) -> str:
-        """queryTrainingLoadAssessment text."""
-        return _text(self._run("queryTrainingLoadAssessment", {"days": days}))
+        """Daily training load assessment (EvoLab trainingLoad section)."""
+        return _text(self._run("queryEvoLab", {"section": "trainingLoad", "days": days}))
 
     def fitness(self) -> str:
-        """queryFitnessAssessmentOverview text (VO2max, race predictions)."""
-        return _text(self._run("queryFitnessAssessmentOverview", {}))
+        """VO2max, threshold pace and race predictions (EvoLab overview section)."""
+        return _text(self._run("queryEvoLab", {"section": "overview"}))
