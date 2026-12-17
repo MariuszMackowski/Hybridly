@@ -73,7 +73,10 @@ def _set_e1rm(workout_set: WorkoutSet, exercise: Exercise) -> float | None:
 
 
 def _working_sets(db: Session, *where) -> list[tuple[int, Event]]:
-    """(workout id, event) per set (warm-ups included) matching `where`, with muscle hard-set equivalents."""
+    """(workout id, event) per set matching `where`, warm-ups included.
+
+    Each event carries the muscle hard-set equivalents of its set.
+    """
     best = dict(
         db.execute(
             select(WorkoutExercise.exercise_id, func.max(WorkoutSet.e1rm_kg))

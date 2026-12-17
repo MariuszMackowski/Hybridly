@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.progression.progress import sets_volume, rep_sets
+from app.progression.progress import rep_sets, sets_volume
 from app.strava import client
 from app.time import local_tz
 from app.workouts.format import exercise_line, set_text

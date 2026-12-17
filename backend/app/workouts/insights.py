@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.bodyweight.service import bodyweight_lookup
-from app.progression.progress import SetPair, sets_volume, rep_sets
+from app.progression.progress import SetPair, rep_sets, sets_volume
 from app.time import local_date
 from app.workouts.models import Workout, WorkoutExercise, WorkoutSet
 
