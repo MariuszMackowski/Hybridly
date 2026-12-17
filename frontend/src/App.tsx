@@ -26,10 +26,10 @@ const TABS = [
 /** Pages reached from Settings keep the Settings tab highlighted. */
 const SETTINGS_PATHS = ['/settings', '/exercises', '/templates', '/week', '/routines']
 
-/** Bottom navigation; hidden while logging a workout. */
+/** Bottom navigation; hidden while logging or editing a workout. */
 function TabBar() {
   const { pathname } = useLocation()
-  if (pathname.startsWith('/log')) return null
+  if (pathname.startsWith('/log') || pathname.endsWith('/edit')) return null
   return (
     <nav className="tabbar">
       {TABS.map((tab) => (
