@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
-import { fetchContext, useSaveWorkout } from '../../api/hooks'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { fetchContext, useSaveWorkout, useUpdateWorkout } from '../../api/hooks'
+import { dateTime } from '../../lib/format'
 import {
   addExercise,
   addSet,
@@ -24,6 +25,7 @@ import {
 import ExerciseCard, { type CardActions } from './ExerciseCard'
 import ExerciseHistorySheet from './ExerciseHistorySheet'
 import ExercisePicker from './ExercisePicker'
+import { DRAFT_KEY, EDIT_KEY } from './storage'
 import { useDraft } from './useDraft'
 
 /** Elapsed "mm:ss" (or "h:mm:ss") since a timestamp, ticking every second. */
@@ -72,16 +74,23 @@ function supersetCandidates(d: WorkoutDraft, ex: DraftExercise) {
 type Picker = { mode: 'swap' | 'superset'; exercise: DraftExercise } | { mode: 'add' } | null
 
 export default function LoggerPage() {
-  const { draft, setDraft, updateDraft } = useDraft()
+  /** Set on /history/:id/edit: the page corrects that saved workout instead of logging a new one. */
+  const idParam = useParams().id
+  const editId = idParam === undefined ? null : Number(idParam)
+  const editing = editId !== null
+  const { draft, setDraft, updateDraft } = useDraft(editing ? EDIT_KEY : DRAFT_KEY)
   const save = useSaveWorkout()
+  const updateWorkout = useUpdateWorkout()
+  const saving = save.isPending || updateWorkout.isPending
   const navigate = useNavigate()
-  const elapsed = useElapsed(draft?.startedAt)
-  const rest = useElapsed(draft?.restStartedAt)
+  const elapsed = useElapsed(editing ? null : draft?.startedAt)
+  const rest = useElapsed(editing ? null : draft?.restStartedAt)
   const [picker, setPicker] = useState<Picker>(null)
   const [history, setHistory] = useState<DraftExercise | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  if (!draft) return <Navigate to="/" replace />
+  if (!draft) return <Navigate to={editing ? `/history/${editId}` : '/'} replace />
+  if (editing && draft.editingId !== editId) return <Navigate to={`/history/${editId}`} replace />
 
   const update = updateDraft
   const actions: CardActions = {
@@ -138,16 +147,27 @@ export default function LoggerPage() {
     }
   }
 
-  /** Send the workout once; keep the draft if anything fails. */
+  /** Send the workout once (or the corrections of a saved one); keep the draft if anything fails. */
   function onSave() {
     setError(null)
-    save.mutate(toPayload(draft!, new Date()), {
-      onSuccess: (workout) => {
+    const payload = toPayload(draft!, new Date())
+    const done = {
+      onSuccess: (workout: { id: number }) => {
         setDraft(null)
         navigate(`/history/${workout.id}`, { replace: true })
       },
-      onError: (e) => setError(e.message),
-    })
+      onError: (e: Error) => setError(e.message),
+    }
+    if (editing) updateWorkout.mutate({ id: editId, exercises: payload.exercises }, done)
+    else save.mutate(payload, done)
+  }
+
+  /** Drop the draft after confirmation and leave. */
+  function onDiscard() {
+    const question = editing ? 'Discard your changes to this workout?' : 'Discard this workout? Logged sets will be lost.'
+    if (!window.confirm(question)) return
+    setDraft(null)
+    navigate(editing ? `/history/${editId}` : '/')
   }
 
   const groups = displayOrder(draft)
@@ -158,22 +178,14 @@ export default function LoggerPage() {
   return (
     <div className="page stack logger">
       <header className="logger-head row spread">
-        <button className="btn-small" onClick={() => navigate('/')}>
-          ‹ Today
+        <button className="btn-small" onClick={() => navigate(editing ? `/history/${editId}` : '/')}>
+          {editing ? '‹ Workout' : '‹ Today'}
         </button>
         <div className="logger-title">
-          <strong>{draft.title ?? 'Workout'}</strong>
-          <span className="muted"> · {elapsed}</span>
+          <strong>{editing ? `Edit · ${draft.title ?? 'Workout'}` : (draft.title ?? 'Workout')}</strong>
+          <span className="muted"> · {editing ? dateTime(draft.startedAt) : elapsed}</span>
         </div>
-        <button
-          className="btn-small btn-danger"
-          onClick={() => {
-            if (window.confirm('Discard this workout? Logged sets will be lost.')) {
-              setDraft(null)
-              navigate('/')
-            }
-          }}
-        >
+        <button className="btn-small btn-danger" onClick={onDiscard}>
           Discard
         </button>
       </header>
@@ -199,8 +211,8 @@ export default function LoggerPage() {
             Rest <strong>{rest}</strong>
           </div>
         )}
-        <button className="btn-primary btn-block" disabled={save.isPending || doneSets === 0} onClick={onSave}>
-          {save.isPending ? 'Saving…' : `Save workout (${doneSets} sets)`}
+        <button className="btn-primary btn-block" disabled={saving || doneSets === 0} onClick={onSave}>
+          {saving ? 'Saving…' : `${editing ? 'Save changes' : 'Save workout'} (${doneSets} sets)`}
         </button>
       </div>
 

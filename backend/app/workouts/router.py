@@ -5,7 +5,7 @@ from app.db import get_db
 from app.workouts import service
 from app.workouts.insights import WorkoutInsights, workout_insights
 from app.workouts.models import Workout
-from app.workouts.schemas import WorkoutCreate, WorkoutOut, WorkoutSummary
+from app.workouts.schemas import WorkoutCreate, WorkoutOut, WorkoutSummary, WorkoutUpdate
 
 router = APIRouter(tags=["workouts"])
 
@@ -52,6 +52,19 @@ def get_workout(workout_id: int, db: Session = Depends(get_db)):
 def get_workout_insights(workout_id: int, db: Session = Depends(get_db)):
     """Volume per muscle and each exercise compared with ~4 weeks earlier."""
     return workout_insights(db, _get_or_404(db, workout_id))
+
+
+@router.put("/workouts/{workout_id}", response_model=WorkoutOut)
+def update_workout(workout_id: int, data: WorkoutUpdate, db: Session = Depends(get_db)):
+    """Correct a saved workout: its exercises and sets are replaced by the payload."""
+    workout = _get_or_404(db, workout_id)
+    try:
+        workout = service.update_workout(db, workout, data.exercises)
+    except service.UnknownExerciseError as error:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, f"Unknown exercise ids: {error}"
+        ) from error
+    return service.to_out(workout)
 
 
 @router.delete("/workouts/{workout_id}", status_code=status.HTTP_204_NO_CONTENT)

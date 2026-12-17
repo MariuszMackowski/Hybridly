@@ -3,24 +3,24 @@ import { fetchContext } from '../../api/hooks'
 import type { TemplateOut } from '../../api/types'
 import { uuid } from '../../lib/uuid'
 import { createDraft, type WorkoutDraft } from './draft'
-import { clearDraft, loadDraft, saveDraft } from './storage'
+import { clearDraft, DRAFT_KEY, loadDraft, saveDraft } from './storage'
 
-/** Draft state mirrored to localStorage on every change. */
-export function useDraft() {
-  const [draft, setDraftState] = useState<WorkoutDraft | null>(() => loadDraft())
+/** Draft state mirrored to localStorage (under `key`) on every change. */
+export function useDraft(key = DRAFT_KEY) {
+  const [draft, setDraftState] = useState<WorkoutDraft | null>(() => loadDraft(localStorage, key))
   const setDraft = useCallback((next: WorkoutDraft | null) => {
-    if (next) saveDraft(next)
-    else clearDraft()
+    if (next) saveDraft(next, localStorage, key)
+    else clearDraft(localStorage, key)
     setDraftState(next)
-  }, [])
+  }, [key])
   const updateDraft = useCallback((fn: (d: WorkoutDraft) => WorkoutDraft) => {
     setDraftState((prev) => {
       if (!prev) return prev
       const next = fn(prev)
-      saveDraft(next)
+      saveDraft(next, localStorage, key)
       return next
     })
-  }, [])
+  }, [key])
   return { draft, setDraft, updateDraft }
 }
 

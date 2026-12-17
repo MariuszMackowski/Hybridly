@@ -1,7 +1,11 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { apiGet } from '../../api/client'
 import { useDeleteWorkout, useWorkout, useWorkoutInsights } from '../../api/hooks'
+import type { ExerciseOut } from '../../api/types'
 import { dateTime, durationMin, kg } from '../../lib/format'
+import { draftFromWorkout } from '../logger/draft'
+import { EDIT_KEY, loadDraft, saveDraft } from '../logger/storage'
 import SendToStrava from './SendToStrava'
 import { InsightSummary, MuscleVolumeCard, type InsightMode } from './WorkoutInsights'
 
@@ -10,6 +14,7 @@ export default function WorkoutDetailPage() {
   const query = useWorkout(id)
   const insights = useWorkoutInsights(id).data
   const [mode, setMode] = useState<InsightMode>('volume')
+  const [editError, setEditError] = useState<string | null>(null)
   const remove = useDeleteWorkout()
   const navigate = useNavigate()
   const w = query.data
@@ -24,11 +29,32 @@ export default function WorkoutDetailPage() {
     remove.mutate(w.id, { onSuccess: () => navigate('/history', { replace: true }) })
   }
 
+  /** Open the logger on this workout; unsaved corrections of the same workout are resumed. */
+  const onEdit = async () => {
+    setEditError(null)
+    if (loadDraft(localStorage, EDIT_KEY)?.editingId !== w.id) {
+      try {
+        const catalog = await apiGet<ExerciseOut[]>('/exercises?include_archived=true')
+        saveDraft(draftFromWorkout(w, catalog), localStorage, EDIT_KEY)
+      } catch (e) {
+        setEditError(e instanceof Error ? e.message : String(e))
+        return
+      }
+    }
+    navigate(`/history/${w.id}/edit`)
+  }
+
   return (
     <div className="page stack">
-      <button className="btn-small" style={{ alignSelf: 'flex-start' }} onClick={() => navigate('/history')}>
-        ‹ History
-      </button>
+      <div className="row spread">
+        <button className="btn-small" onClick={() => navigate('/history')}>
+          ‹ History
+        </button>
+        <button className="btn-small" onClick={() => void onEdit()}>
+          Edit
+        </button>
+      </div>
+      {editError && <div className="banner">{editError}</div>}
       <div>
         <h1>{w.title ?? 'Workout'}</h1>
         <div className="muted">

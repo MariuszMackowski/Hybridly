@@ -9,6 +9,7 @@ from app.workouts.models import Workout, WorkoutExercise, WorkoutSet
 from app.workouts.schemas import (
     SetOut,
     WorkoutCreate,
+    WorkoutExerciseIn,
     WorkoutExerciseOut,
     WorkoutOut,
     WorkoutSummary,
@@ -39,26 +40,37 @@ def _existing_id(db: Session, client_id) -> int | None:
     return db.scalar(select(Workout.id).where(Workout.client_id == client_id))
 
 
+def _check_exercises(db: Session, entries: list[WorkoutExerciseIn]) -> set[int]:
+    """Exercise ids of the payload; raises when any of them does not exist."""
+    exercise_ids = {e.exercise_id for e in entries}
+    found = set(db.scalars(select(Exercise.id).where(Exercise.id.in_(exercise_ids))))
+    if missing := exercise_ids - found:
+        raise UnknownExerciseError(sorted(missing))
+    return exercise_ids
+
+
+def _build_exercises(entries: list[WorkoutExerciseIn]) -> list[WorkoutExercise]:
+    """ORM exercise entries with their sets, in payload order."""
+    return [
+        WorkoutExercise(
+            position=position,
+            exercise_id=entry.exercise_id,
+            superset_group=entry.superset_group,
+            grip=entry.grip,
+            sets=[WorkoutSet(set_index=i, **s.model_dump()) for i, s in enumerate(entry.sets)],
+        )
+        for position, entry in enumerate(entries)
+    ]
+
+
 def create_workout(db: Session, data: WorkoutCreate) -> tuple[Workout, bool]:
     """Store a workout; an already-used client_id returns the existing one (created=False)."""
     existing = _existing_id(db, data.client_id)
     if existing is not None:
         return get_workout(db, existing), False
-    exercise_ids = {e.exercise_id for e in data.exercises}
-    found = set(db.scalars(select(Exercise.id).where(Exercise.id.in_(exercise_ids))))
-    if missing := exercise_ids - found:
-        raise UnknownExerciseError(sorted(missing))
+    exercise_ids = _check_exercises(db, data.exercises)
     workout = Workout(**data.model_dump(exclude={"exercises"}), source="app")
-    for position, entry in enumerate(data.exercises):
-        workout.exercises.append(
-            WorkoutExercise(
-                position=position,
-                exercise_id=entry.exercise_id,
-                superset_group=entry.superset_group,
-                grip=entry.grip,
-                sets=[WorkoutSet(set_index=i, **s.model_dump()) for i, s in enumerate(entry.sets)],
-            )
-        )
+    workout.exercises = _build_exercises(data.exercises)
     try:
         with db.begin_nested():
             db.add(workout)
@@ -72,6 +84,16 @@ def create_workout(db: Session, data: WorkoutCreate) -> tuple[Workout, bool]:
     recompute_stats(db, exercise_ids)
     db.commit()
     return get_workout(db, workout.id), True
+
+
+def update_workout(db: Session, workout: Workout, entries: list[WorkoutExerciseIn]) -> Workout:
+    """Replace a workout's exercises and sets, then refresh PR flags of old and new exercises."""
+    exercise_ids = _check_exercises(db, entries) | {e.exercise_id for e in workout.exercises}
+    workout.exercises = _build_exercises(entries)
+    db.flush()
+    recompute_stats(db, exercise_ids)
+    db.commit()
+    return get_workout(db, workout.id)
 
 
 def delete_workout(db: Session, workout: Workout) -> None:

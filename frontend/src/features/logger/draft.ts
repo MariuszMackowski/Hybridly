@@ -2,11 +2,14 @@ import type {
   Block,
   Effort,
   ExerciseContext,
+  ExerciseOut,
   Measure,
   SuggestionKind,
   TemplateOut,
   WorkoutCreate,
+  WorkoutOut,
 } from '../../api/types'
+import { uuid } from '../../lib/uuid'
 
 export type SetValues = {
   weightKg: number | null
@@ -53,6 +56,8 @@ export type DraftExercise = {
 export type WorkoutDraft = {
   version: 1
   clientId: string
+  /** Id of the saved workout this draft corrects; absent for a new workout. */
+  editingId?: number | null
   templateId: number | null
   title: string | null
   startedAt: string
@@ -168,6 +173,40 @@ export function createDraft(
         },
       ),
     ),
+  }
+}
+
+/** Draft of a saved workout for correcting it: every stored set is a ticked row, its saved values as "Prev". */
+export function draftFromWorkout(w: WorkoutOut, catalog: ExerciseOut[]): WorkoutDraft {
+  const byId = new Map(catalog.map((e) => [e.id, e]))
+  return {
+    version: 1,
+    clientId: uuid(),
+    editingId: w.id,
+    templateId: w.template_id,
+    title: w.title,
+    startedAt: w.started_at,
+    warmup: [],
+    cooldown: [],
+    exercises: w.exercises.map((ex) => {
+      const info = byId.get(ex.exercise_id)
+      const measure: Measure =
+        info?.measure ?? (ex.sets.some((s) => s.distance_m !== null) ? 'distance' : ex.sets.some((s) => s.seconds !== null) ? 'time' : 'reps')
+      const working = ex.sets.filter((s) => !s.is_warmup && !s.is_drop)
+      const results = working.map((s) => s.reps ?? s.seconds ?? s.distance_m ?? 0)
+      const rows: DraftSet[] = ex.sets.map((s) => {
+        const values: SetValues = { weightKg: s.weight_kg, reps: s.reps, seconds: s.seconds, distanceM: s.distance_m }
+        return { ...values, done: true, isWarmup: s.is_warmup, isDrop: s.is_drop, effort: s.effort, previous: values, suggestion: null }
+      })
+      return {
+        key: nextKey(), exerciseId: ex.exercise_id, name: ex.exercise_name, measure, perSide: ex.per_side,
+        grips: info?.grips ?? [], grip: ex.grip, alternatives: [],
+        warmupSets: ex.sets.filter((s) => s.is_warmup).length, sets: working.length,
+        dropSets: ex.sets.filter((s) => s.is_drop).length,
+        repMin: results.length ? Math.min(...results) : 0, repMax: results.length ? Math.max(...results) : 0,
+        supersetGroup: ex.superset_group, targetRir: null, block: 'main', rows,
+      }
+    }),
   }
 }
 

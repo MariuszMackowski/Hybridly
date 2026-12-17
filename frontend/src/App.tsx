@@ -53,9 +53,10 @@ export default function App() {
     <>
       <Routes>
         <Route path="/" element={<TodayPage />} />
-        <Route path="/log" element={<LoggerPage />} />
+        <Route path="/log" element={<LoggerPage key="log" />} />
         <Route path="/history" element={<HistoryPage />} />
         <Route path="/history/:id" element={<WorkoutDetailPage />} />
+        <Route path="/history/:id/edit" element={<LoggerPage key="edit" />} />
         <Route path="/runs" element={<Navigate to="/history" replace />} />
         <Route path="/runs/:id" element={<RunDetailPage />} />
         <Route path="/plan" element={<PlanPage />} />

@@ -45,6 +45,12 @@ class WorkoutCreate(BaseModel):
     exercises: list[WorkoutExerciseIn] = Field(min_length=1)
 
 
+class WorkoutUpdate(BaseModel):
+    """Corrected exercises and sets of a saved workout; replaces all of them."""
+
+    exercises: list[WorkoutExerciseIn] = Field(min_length=1)
+
+
 class SetOut(BaseModel):
     """Stored set with derived stats."""
 

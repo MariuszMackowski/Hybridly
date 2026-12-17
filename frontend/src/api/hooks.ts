@@ -111,6 +111,14 @@ export const useSaveWorkout = () =>
     ['history'],
   ])
 
+/** Correct a saved workout: replaces its exercises and sets. */
+export const useUpdateWorkout = () =>
+  useInvalidatingMutation(
+    ({ id, exercises }: { id: number; exercises: WorkoutCreate['exercises'] }) =>
+      apiSend<WorkoutOut>('PUT', `/workouts/${id}`, { exercises }),
+    [['workouts'], ['history']],
+  )
+
 export const useDeleteWorkout = () =>
   useInvalidatingMutation((id: number) => apiSend<void>('DELETE', `/workouts/${id}`), [['workouts'], ['history']])
 
